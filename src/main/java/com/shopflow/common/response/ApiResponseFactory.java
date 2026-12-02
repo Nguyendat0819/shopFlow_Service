@@ -1,17 +1,16 @@
 package com.shopflow.common.response;
 
 import org.slf4j.MDC;
-import org.slf4j.helpers.MessageFormatter;
 import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 @Component // Spring tự động tạo và quản lý đối tượng
 public class ApiResponseFactory {
 
-    public <T> ApiResponse<T> of(DomainCode code, T data, Object ... args) {
+    public <T> ApiResponse<T> of(ResponseCode code, T data, Object ... args) {
         return ApiResponse.<T>builder()
                 .transactionTime(LocalDateTime.now()) // : Tự động lấy thời gian hiện tại
-                .code(code.getCode()) // Tự động lấy từ DomainCode
-                .message(formatMessage(code.getMessage(),args)) //  format nội dung {} bằng args nếu có
+                .code(code.getCode()) // Lấy mã từ mã phản hồi chung hoặc mã nghiệp vụ của module.
+                .message(code.format(args)) // Format thông điệp theo mã phản hồi được truyền vào.
                 .traceId(currentTraceId()) //Tự động trích xuất từ Log Context (MDC) thông qua hàm currentTraceId()
                 .data(data) // Dữ liệu trả về (có thể là một Object, List, hoặc null).
                 .build();
@@ -25,19 +24,12 @@ public class ApiResponseFactory {
         return of(DomainCode.SUCCESS,data,(Object) null);
     }
 
-    public ApiResponse<Void> error(DomainCode code){ // trả về lỗi tĩnh kèm theo message cố định
+    public ApiResponse<Void> error(ResponseCode code){ // Trả lỗi từ mã chung hoặc mã nghiệp vụ của module.
         return of(code,null,(Object) null);
     }
 
-    public ApiResponse<Void> error(DomainCode code,Object ... args){ // trả về lỗi kèm theo domain và message động
+    public ApiResponse<Void> error(ResponseCode code,Object ... args){ // Trả lỗi đã định dạng theo các tham số nghiệp vụ.
         return of(code,null, args);
-    }
-
-    private String formatMessage(String template, Object... args) {
-        if (args == null || args.length == 0) {
-            return template.replace("{}","").trim();
-        }
-        return MessageFormatter.arrayFormat(template, args).getMessage();
     }
 
     private String currentTraceId() {

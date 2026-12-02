@@ -25,15 +25,15 @@ public class AuthUserAccount extends BaseEntity {
     String code;
 
     // Tên đăng nhập đã chuẩn hóa và duy nhất trên toàn bảng, kể cả tài khoản xóa mềm.
-    @Column(name = "username", nullable = false, length = 100)
+    @Column(name = "username", nullable = false, length = 100, unique = true)
     String username;
 
     // Mật khẩu đã băm bằng PasswordEncoder; không trả trường này ra API hoặc log.
     @Column(name = "password_hash", nullable = false, length = 255)
     String passwordHash;
 
-    // Email tùy chọn; schema hiện tại không đặt ràng buộc duy nhất.
-    @Column(name = "email", length = 254)
+    // Email chuẩn hóa chữ thường; DB chỉ yêu cầu duy nhất khi tài khoản chưa xóa mềm.
+    @Column(name = "email", nullable = false, length = 254 , unique = true)
     String email;
 
     // Trạng thái vòng đời tài khoản được lưu theo tên enum trong SQL Server.

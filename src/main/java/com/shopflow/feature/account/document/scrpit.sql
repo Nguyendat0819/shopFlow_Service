@@ -27,7 +27,7 @@ CREATE TABLE ShopFlow.auth_user_account (
                                        code NVARCHAR(50) NOT NULL,
                                        username NVARCHAR(100) NOT NULL,
                                        password_hash NVARCHAR(255) NOT NULL,
-                                       email NVARCHAR(254) NULL,
+                                       email NVARCHAR(254) NOT NULL,
                                        account_status NVARCHAR(20) NOT NULL CONSTRAINT DF_auth_user_account_status DEFAULT (N'PENDING'),
                                        failed_login_count INT NOT NULL CONSTRAINT DF_auth_user_account_failed_login_count DEFAULT (0),
                                        locked_until DATETIME2 NULL,
@@ -40,6 +40,46 @@ CREATE TABLE ShopFlow.auth_user_account (
                                        CONSTRAINT CK_auth_user_account_failed_login_count CHECK (failed_login_count >= 0),
                                        CONSTRAINT CK_auth_user_account_status CHECK (account_status IN (N'PENDING', N'ACTIVE', N'LOCKED', N'DISABLED'))
 );
+END;
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.columns
+    WHERE object_id = OBJECT_ID(N'ShopFlow.auth_user_account', N'U')
+      AND name = N'email'
+      AND is_nullable = 1
+)
+BEGIN
+    IF EXISTS (SELECT 1 FROM ShopFlow.auth_user_account WHERE email IS NULL)
+    BEGIN
+        ;THROW 51001, N'auth_user_account.email đang có giá trị NULL; cần cập nhật email hợp lệ trước khi đặt NOT NULL.', 1;
+    END;
+
+    ALTER TABLE ShopFlow.auth_user_account
+        ALTER COLUMN email NVARCHAR(254) NOT NULL;
+END;
+
+-- Email chỉ phải duy nhất giữa các tài khoản chưa xóa mềm.
+IF EXISTS (
+    SELECT email
+    FROM ShopFlow.auth_user_account
+    WHERE is_deleted = 0
+    GROUP BY email
+    HAVING COUNT(*) > 1
+)
+BEGIN
+    ;THROW 51002, N'Có email trùng trong các tài khoản đang hiệu lực; cần xử lý dữ liệu trước khi tạo unique index.', 1;
+END;
+
+IF NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'ShopFlow.auth_user_account', N'U')
+      AND name = N'UX_auth_user_account_email_active'
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_auth_user_account_email_active
+        ON ShopFlow.auth_user_account (email)
+        WHERE is_deleted = 0;
 END;
 
 IF OBJECT_ID(N'ShopFlow.auth_user_profile', N'U') IS NULL

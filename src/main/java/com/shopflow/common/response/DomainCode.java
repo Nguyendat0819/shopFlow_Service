@@ -13,9 +13,8 @@ import org.springframework.http.HttpStatus;
  * {@code 4xx} là lỗi yêu cầu và {@code 5xx} là lỗi hệ thống.</p>
  */
 @Getter
-@AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public enum DomainCode {
+public enum DomainCode implements ResponseCode  {
 
     // Thành công
     SUCCESS("SFL-000", HttpStatus.OK, "Thành công"),
@@ -44,4 +43,20 @@ public enum DomainCode {
     String code;
     HttpStatus httpStatus;
     String message;
+
+    // true: mã chung nhận nguyên câu cụ thể ở tham số đầu, không bọc tiền tố; không có tham số thì dùng câu mặc định.
+    boolean sentenceArg;
+
+    // Mã có câu cố định hoặc câu mẫu chứa {} điền theo tham số.
+    DomainCode(String code, HttpStatus httpStatus, String message) {
+        this(code, httpStatus, message, false);
+    }
+
+    // Mã chung: sentenceArg = true thì tham số đầu là cả câu trả về.
+    DomainCode(String code, HttpStatus httpStatus, String message, boolean sentenceArg) {
+        this.code = code;
+        this.httpStatus = httpStatus;
+        this.message = message;
+        this.sentenceArg = sentenceArg;
+    }
 }
