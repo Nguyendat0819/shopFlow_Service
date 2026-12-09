@@ -377,8 +377,6 @@ CREATE TABLE ShopFlow.auth_refresh_token (
                                         token_hash NVARCHAR(500) NOT NULL,
                                         expires_at DATETIME2 NOT NULL,
                                         revoked_at DATETIME2 NULL,
-                                        device_name NVARCHAR(200) NULL,
-                                        ip_address NVARCHAR(45) NULL,
                                         CONSTRAINT PK_auth_refresh_token PRIMARY KEY CLUSTERED (id),
                                         CONSTRAINT UQ_auth_refresh_token_token_hash UNIQUE (token_hash),
                                         CONSTRAINT FK_auth_refresh_token_account FOREIGN KEY (user_code)

@@ -2,6 +2,7 @@ package com.shopflow.common.config;
 
 import com.shopflow.common.security.AppJwtAuthenticationConverter;
 import com.shopflow.common.security.RestSecurityExceptionHandler;
+import com.shopflow.feature.account.constant.AccountConst;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -46,6 +47,7 @@ public class SecurityConfig {
     // Cấu hình xác thực Bearer JWT, các URL công khai và chính sách stateless cho HTTP request.
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // Bước 1: Cấu hình CORS, REST stateless và tắt CSRF cho xác thực bằng Bearer token.
         http
                 // Tắt CSRF: REST stateless dùng Bearer token -> CSRF không áp dụng.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -55,18 +57,22 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         if (!securityEnabled) {
+            // Bước 2: Cho phép request qua trong môi trường đã tắt bảo mật.
             // Tắt xác thực trong môi trường local/test; các request vẫn đi qua bộ lọc ghi log.
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
             return http.build();
         }
+        // Bước 3: Mở endpoint công khai, xác thực Bearer JWT và gắn handler cho lỗi bảo mật.
         // Rule phân quyền theo URL: khai báo cụ thể trước, anyRequest() để cuối làm mặc định.
         http.authorizeHttpRequests(auth -> auth
+                        // Endpoint công khai của luồng auth không cần access JWT; API nghiệp vụ vẫn cần JWT.
                         .requestMatchers(
-                                "/api/auth/login",           // Đăng nhập lấy access token & refresh token
-                                "/api/auth/refresh",         // Cấp lại access token mới từ refresh token
-                                "/api/auth/register",        // Đăng ký tài khoản mới
-                                "/api/auth/forgot-password", // Gửi yêu cầu quên mật khẩu (OTP / link)
-                                "/api/auth/reset-password"   // Đặt lại mật khẩu mới bằng token/OTP
+                                AccountConst.AUTH_API_BASE_PATH + AccountConst.AUTH_LOGIN_PATH,
+                                AccountConst.AUTH_API_BASE_PATH + AccountConst.AUTH_REFRESH_PATH,
+                                AccountConst.AUTH_API_BASE_PATH + AccountConst.AUTH_LOGOUT_PATH,
+                                AccountConst.AUTH_API_BASE_PATH + AccountConst.AUTH_REGISTER_PATH,
+                                AccountConst.AUTH_API_BASE_PATH + AccountConst.AUTH_FORGOT_PASSWORD_PATH,
+                                AccountConst.AUTH_API_BASE_PATH + AccountConst.AUTH_RESET_PASSWORD_PATH
                         ).permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
                         .anyRequest().authenticated())
@@ -78,18 +84,21 @@ public class SecurityConfig {
                         .authenticationEntryPoint(restSecurityExceptionHandler)
                         .accessDeniedHandler(restSecurityExceptionHandler));
 
+        // Bước 4: Hoàn tất và trả chuỗi filter đã cấu hình.
         return http.build();
     }
 
     // Khai báo origin, method và header Angular được phép dùng khi gọi API khác origin.
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
+        // Bước 1: Khai báo các origin, HTTP method và header được phép.
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(corsProperties.getAllowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
 
+        // Bước 2: Áp dụng cấu hình cho mọi endpoint và trả nguồn CORS cho Spring Security.
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

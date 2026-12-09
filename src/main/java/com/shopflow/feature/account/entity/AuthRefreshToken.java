@@ -33,12 +33,4 @@ public class AuthRefreshToken extends BaseEntity {
     // Thời điểm thu hồi; null nghĩa là chưa ghi nhận thu hồi.
     @Column(name = "revoked_at")
     LocalDateTime revokedAt;
-
-    // Tên thiết bị tùy chọn dùng để hiển thị phiên đăng nhập.
-    @Column(name = "device_name", length = 200)
-    String deviceName;
-
-    // Địa chỉ IP tùy chọn ghi nhận nguồn tạo phiên.
-    @Column(name = "ip_address", length = 45)
-    String ipAddress;
 }

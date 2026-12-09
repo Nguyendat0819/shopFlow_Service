@@ -38,4 +38,5 @@ logging:
 # Khóa mẫu chỉ dùng chạy local; môi trường khác phải cung cấp JWT_SECRET_BASE64 riêng.
 app:
   jwt:
+    access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:900}
     secret-base64: ${JWT_SECRET_BASE64:c6OjzxrprJa+q4Ne4rEvfg50ghi058OWgsAjRqlpqo8=}

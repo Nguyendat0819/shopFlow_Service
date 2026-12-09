@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 
 public record RegisterRequest(
 
+        // Tên đăng nhập dùng để định danh tài khoản và đăng nhập hệ thống.
         @NotBlank(message = "Tên đăng nhập không được để trống")
         @Size(max = 100, message = "Tên đăng nhập không được vượt quá 100 ký tự")
         @Pattern(
@@ -15,10 +16,12 @@ public record RegisterRequest(
         )
         String username,
 
+        // Mật khẩu thô của tài khoản; service mã hóa trước khi lưu.
         @NotBlank(message = "Mật khẩu không được để trống")
         @Size(min = 8, max = 100, message = "Mật khẩu phải từ 8 đến 100 ký tự")
         String password,
 
+        // Email liên hệ và định danh phụ của tài khoản.
         @NotBlank(message = "Email không được để trống")
         @Email(
                 message = "Định dạng email không hợp lệ",
