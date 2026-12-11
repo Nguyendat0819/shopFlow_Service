@@ -13,6 +13,7 @@ import static com.shopflow.common.util.SecurityUtil.getRoles;
 @Component("permissionChecker")
 public class PermissionChecker {
 
+    // TODO [Bước 5.3]: Bỏ quyền vượt qua kiểm tra theo role ADMIN; mọi API phải khớp permission cụ thể.
     // Kiểm tra người dùng có quyền cụ thể từ authorities đã dựng sau khi xác minh JWT hay không.
     public boolean has(String permissionCode) {
         if (getRoles().contains(ADMIN)) {

@@ -31,6 +31,9 @@ public final class AccountConst {
     public static final String AUTH_FORGOT_PASSWORD_PATH = "/forgot-password";
     public static final String AUTH_RESET_PASSWORD_PATH = "/reset-password";
 
+    // Route dùng chung Api và controller
+    public static final String ROLE_API_BASE_PATH = "/api/admin/roles";
+
     // Mã tài khoản gồm tiền tố, năm nghiệp vụ và số thứ tự trong năm.
     public static final String ACCOUNT_CODE_FORMAT = "US-%d-%04d";
 

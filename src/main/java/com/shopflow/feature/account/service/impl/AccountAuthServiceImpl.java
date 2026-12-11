@@ -259,11 +259,10 @@ public class AccountAuthServiceImpl implements AccountAuthService {
                     return new BusinessException(AccountErrorCode.INVALID_SESSION);
                 });
 
-        // Bước 4: Thu hồi token cũ trước khi phát token mới để mỗi refresh token chỉ dùng một lần.
-        storedToken.setRevokedAt(now);
-        refreshTokenRepository.save(storedToken);
-        RefreshResponse response = createRefreshResponse(account);
+        // Bước 4: Giữ một bản ghi cho mỗi phiên; refresh chỉ thay hash token hiện hành.
+        RefreshResponse response = createRefreshResponse(account, storedToken);
         log.info("Đã xoay vòng refresh token: code={}", account.getCode());
+        log.info("Thông tin phản hồi làm mới token: {}", response.toString());
         return response;
     }
 
@@ -304,7 +303,7 @@ public class AccountAuthServiceImpl implements AccountAuthService {
     // Tạo response đăng nhập từ tài khoản, cặp token và thời hạn tương ứng.
     private LoginResponse createLoginResponse(AuthUserAccount account) {
         // Bước 1: Cấp access token và refresh token mới cho tài khoản.
-        TokenPair tokens = createTokenPair(account);
+        TokenPair tokens = createLoginTokenPair(account);
 
         // Bước 2: Ánh xạ thông tin tài khoản và thời hạn token sang response.
         return accountAuthMapper.toLoginResponse(
@@ -316,12 +315,12 @@ public class AccountAuthServiceImpl implements AccountAuthService {
                 AccountConst.PROPOSED_REFRESH_TOKEN_TTL_DAYS * AccountConst.SECONDS_PER_DAY);
     }
 
-    // Tạo response refresh từ cặp token mới và thời hạn tương ứng.
-    private RefreshResponse createRefreshResponse(AuthUserAccount account) {
-        // Bước 1: Cấp cặp token mới cho tài khoản.
-        TokenPair tokens = createTokenPair(account);
+    // Xoay vòng refresh token của phiên hiện tại rồi ánh xạ cặp token sang response.
+    private RefreshResponse createRefreshResponse(AuthUserAccount account, AuthRefreshToken storedToken) {
+        // Bước 1: Cấp token mới và cập nhật hash, thời hạn cho bản ghi phiên hiện tại.
+        TokenPair tokens = rotateTokenPair(account, storedToken);
 
-        // Bước 2: Ánh xạ token và thời hạn sang response refresh.
+        // Bước 2: Ánh xạ access token cùng thời hạn của hai token sang response refresh.
         return accountAuthMapper.toRefreshResponse(
                 AccountConst.ACCESS_TOKEN_TYPE_BEARER,
                 tokens.accessToken(),
@@ -330,9 +329,44 @@ public class AccountAuthServiceImpl implements AccountAuthService {
                 AccountConst.PROPOSED_REFRESH_TOKEN_TTL_DAYS * AccountConst.SECONDS_PER_DAY);
     }
 
-    // Tạo access JWT và refresh token mới cho tài khoản.
-    private TokenPair createTokenPair(AuthUserAccount account) {
-        // Bước 1: Tạo access JWT với thời hạn lấy từ cấu hình bảo mật.
+    // Tạo cặp token đăng nhập và lưu refresh token dưới dạng hash cho phiên mới.
+    private TokenPair createLoginTokenPair(AuthUserAccount account) {
+        // Bước 1: Sinh access token và refresh token ngẫu nhiên cho tài khoản.
+        TokenPair tokens = generateTokenPair(account);
+
+        // Bước 2: Tạo bản ghi phiên, lưu hash refresh token và trả cặp token cho response.
+        AuthRefreshToken storedToken = new AuthRefreshToken();
+        storedToken.setUserCode(account.getCode());
+        replaceRefreshToken(storedToken, tokens.refreshToken());
+        refreshTokenRepository.save(storedToken);
+        return tokens;
+    }
+
+    // Sinh cặp token mới và thay refresh token trong bản ghi phiên đang hoạt động.
+    private TokenPair rotateTokenPair(AuthUserAccount account, AuthRefreshToken storedToken) {
+        // Bước 1: Sinh access token và refresh token mới cho tài khoản.
+        TokenPair tokens = generateTokenPair(account);
+
+        // Bước 2: Cập nhật hash cùng hạn dùng của phiên hiện tại rồi lưu lại.
+        replaceRefreshToken(storedToken, tokens.refreshToken());
+        refreshTokenRepository.save(storedToken);
+        return tokens;
+    }
+
+    // Thay hash refresh token và gia hạn bản ghi phiên theo thời hạn cấu hình.
+    private void replaceRefreshToken(AuthRefreshToken storedToken, String refreshToken) {
+        // Bước 1: Lưu hash thay vì giá trị token có thể dùng để xác thực.
+        storedToken.setTokenHash(hashRefreshToken(refreshToken));
+
+        // Bước 2: Đặt thời điểm hết hạn mới theo thời gian UTC.
+        storedToken.setExpiresAt(LocalDateTime.now(ZoneOffset.UTC)
+                .plusDays(AccountConst.PROPOSED_REFRESH_TOKEN_TTL_DAYS));
+    }
+
+    // Sinh access JWT và refresh token ngẫu nhiên cho tài khoản.
+    private TokenPair generateTokenPair(AuthUserAccount account) {
+        // TODO [Bước 5.1]: Theo BR-RBAC-12, bỏ role, username và email khỏi JWT; chỉ giữ user_code ở sub cùng iss, iat, exp.
+        // Bước 1: Ký access JWT với thông tin tài khoản, quyền và thời hạn từ cấu hình.
         Instant now = Instant.now();
         long accessTtl = jwtProperties.getAccessTokenTtl();
         String accessToken = jwtEncoder.encode(JwtEncoderParameters.from(
@@ -347,18 +381,10 @@ public class AccountAuthServiceImpl implements AccountAuthService {
                         .claim(ROLES, authUserRepository.findRoleCodesByUserCode(account.getCode()))
                         .build())).getTokenValue();
 
-        // Bước 2: Sinh refresh token ngẫu nhiên để client dùng khi access token hết hạn.
+        // Bước 2: Sinh refresh token ngẫu nhiên rồi trả về cùng access token.
         byte[] randomToken = new byte[AccountConst.REFRESH_TOKEN_RANDOM_BYTES];
         SECURE_RANDOM.nextBytes(randomToken);
         String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomToken);
-
-        // Bước 3: Chỉ lưu hash refresh token và thời điểm hết hạn vào database.
-        LocalDateTime nowUtc = LocalDateTime.now(ZoneOffset.UTC);
-        AuthRefreshToken storedToken = new AuthRefreshToken();
-        storedToken.setUserCode(account.getCode());
-        storedToken.setTokenHash(hashRefreshToken(refreshToken));
-        storedToken.setExpiresAt(nowUtc.plusDays(AccountConst.PROPOSED_REFRESH_TOKEN_TTL_DAYS));
-        refreshTokenRepository.save(storedToken);
         return new TokenPair(accessToken, refreshToken);
     }
 

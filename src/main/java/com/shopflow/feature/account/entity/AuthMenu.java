@@ -19,6 +19,7 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class AuthMenu extends BaseEntity {
 
+    // TODO [Bước 4.1]: Kiểm tra chuỗi parent_code không vòng lặp, tối đa ba cấp; menu cha không ACTIVE phải ẩn toàn bộ hậu duệ.
     // Mã menu duy nhất và bất biến, được các quan hệ role-menu tham chiếu.
     @Column(name = "code", nullable = false, length = 50, updatable = false)
     String code;

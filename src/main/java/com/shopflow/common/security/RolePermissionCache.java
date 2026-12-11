@@ -17,6 +17,7 @@ public class RolePermissionCache implements PermissionResolver {
     private final AtomicReference<Map<String, Set<String>>> cache =
             new AtomicReference<>(Map.of());
 
+    // TODO [Bước 5.4]: Nạp quyền theo user_code từ các role còn hiệu lực; đặt TTL tối đa 60 giây và hỗ trợ xóa cache từng account.
     // Hợp các quyền đã cache của các vai trò trong JWT hiện tại.
     @Override
     public Set<String> permissionsOf(Collection<String> roles) {

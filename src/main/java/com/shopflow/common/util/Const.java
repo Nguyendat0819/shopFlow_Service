@@ -28,7 +28,7 @@ public final class Const {
 
     // ---- Pagination ----
     public static final int PAGE_DEFAULT = 0;
-    public static final int SIZE_DEFAULT = 15;
+    public static final int SIZE_DEFAULT = 10;
     public static final int SIZE_MAX = 200;
 
     // ---- File ----

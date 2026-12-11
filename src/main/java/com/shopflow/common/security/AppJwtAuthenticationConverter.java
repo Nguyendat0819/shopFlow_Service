@@ -22,6 +22,7 @@ public class AppJwtAuthenticationConverter implements Converter<Jwt, AbstractAut
 
     private final PermissionResolver permissionResolver;
 
+    // TODO [Bước 5.2]: Đổi nguồn phân quyền từ claim roles sang user_code trong sub và quyền hiệu lực đang có trong DB/cache.
     // Chuyển claim roles trong JWT và quyền đã phân giải thành authorities của Spring Security.
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
