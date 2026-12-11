@@ -9,6 +9,7 @@ import com.shopflow.feature.account.entity.AuthRole;
 import com.shopflow.feature.account.mapper.RoleMapper;
 import com.shopflow.feature.account.model.request.RoleCreateRequest;
 import com.shopflow.feature.account.model.request.RoleSearchRequest;
+import com.shopflow.feature.account.model.request.RoleUpdateRequest;
 import com.shopflow.feature.account.model.response.RoleDetailResponse;
 import com.shopflow.feature.account.model.response.RoleResponse;
 import com.shopflow.feature.account.repository.custom.AuthRoleRepository;
@@ -96,7 +97,6 @@ public class RoleManagementServiceImpl implements RoleManagementService {
 
     // Lấy role chưa xóa theo mã, trả RL-001 nếu không tồn tại và ánh xạ sang DTO cơ bản.
     @Override
-    @Transactional(readOnly = true)
     public RoleDetailResponse getDetailRole(String code) {
         // Bước 1: Kiểm tra mã đầu vào và ghi nhận yêu cầu đọc chi tiết role.
         AccountSuport.requireNonNull(code);
@@ -110,6 +110,49 @@ public class RoleManagementServiceImpl implements RoleManagementService {
         RoleDetailResponse response = roleMapper.toRoleDetailResponse(role);
         log.debug(ROLE_DETAIL_COMPLETED_LOG, role.getCode());
         return response;
+    }
+
+    // Cập nhật tên và mô tả của role đang hoạt động, sau đó trả dữ liệu mới nhất.
+    @Override
+    public RoleResponse updateRole(String roleCode, RoleUpdateRequest request) {
+        // Bước 1: Kiểm tra mã role và request trước khi truy vấn dữ liệu.
+        String code = AccountSuport.requireText(roleCode);
+        AccountSuport.requireNonNull(request);
+        log.debug("Bắt đầu cập nhật role: code={}", code);
+
+        // Bước 2: Chỉ cập nhật role chưa bị xóa mềm.
+        AuthRole role = roleRepository.findByCodeAndIsDeleted(code, AccountConst.NOT_DELETED)
+                .orElseThrow(() -> new BusinessException(RoleErrorCode.ROLE_NOT_FOUND, code));
+
+        // Bước 3: Lưu các trường được phép thay đổi và ghi nhận sự kiện nghiệp vụ.
+        role.setRoleName(request.roleName());
+        role.setDescription(request.description());
+        AuthRole savedRole = roleRepository.save(role);
+        log.info("Cập nhật role thành công: code={}", savedRole.getCode());
+
+        // Bước 4: Trả DTO thay vì để entity persistence thoát khỏi service.
+        return roleMapper.toRoleResponse(savedRole);
+    }
+
+    // Xóa mềm role đang hoạt động và trả thông tin role sau khi xóa.
+    @Override
+    @Transactional
+    public RoleResponse deleteRole(String roleCode) {
+        // Bước 1: Kiểm tra mã role trước khi tìm dữ liệu cần xóa.
+        String code = AccountSuport.requireText(roleCode);
+        log.debug("Bắt đầu xóa mềm role: code={}", code);
+
+        // Bước 2: Chỉ cho phép xóa role hiện vẫn đang hoạt động.
+        AuthRole role = roleRepository.findByCodeAndIsDeleted(code, AccountConst.NOT_DELETED)
+                .orElseThrow(() -> new BusinessException(RoleErrorCode.ROLE_NOT_FOUND, code));
+
+        // Bước 3: Đánh dấu xóa mềm để không phá liên kết lịch sử tới role.
+        role.setIsDeleted(AccountConst.DELETED);
+        AuthRole deletedRole = roleRepository.save(role);
+
+        // Bước 4: Ghi nhận kết quả xóa và trả DTO cho API.
+        log.info("Xóa mềm role thành công: code={}", deletedRole.getCode());
+        return roleMapper.toRoleResponse(deletedRole);
     }
 
     // TODO [Bước 4.5]: Bổ sung repository role-permission, role-menu, account-role và audit qua constructor.

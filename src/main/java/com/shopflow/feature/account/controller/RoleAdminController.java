@@ -6,6 +6,7 @@ import com.shopflow.common.response.PageResponse;
 import com.shopflow.feature.account.controller.api.RoleAdminApi;
 import com.shopflow.feature.account.model.request.RoleCreateRequest;
 import com.shopflow.feature.account.model.request.RoleSearchRequest;
+import com.shopflow.feature.account.model.request.RoleUpdateRequest;
 import com.shopflow.feature.account.model.response.RoleDetailResponse;
 import com.shopflow.feature.account.model.response.RoleResponse;
 import com.shopflow.feature.account.service.RoleManagementService;
@@ -37,6 +38,18 @@ public class RoleAdminController implements RoleAdminApi {
     @Override
     public ApiResponse<RoleResponse> createRole(RoleCreateRequest request) {
         return apiResponseFactory.success(roleManagementService.createRole(request));
+    }
+
+    // Chuyển yêu cầu cập nhật role cho service và bọc kết quả trong ApiResponse.
+    @Override
+    public ApiResponse<RoleResponse> updateRole(String code, RoleUpdateRequest request) {
+        return apiResponseFactory.success(roleManagementService.updateRole(code, request));
+    }
+
+    // Chuyển yêu cầu xóa role cho service và bọc kết quả trong ApiResponse.
+    @Override
+    public ApiResponse<RoleResponse> deleteRole(String code) {
+        return apiResponseFactory.success(roleManagementService.deleteRole(code));
     }
 
     // TODO [Bước 2.12]: Tiêm RoleManagementService và ApiResponseFactory bằng constructor injection.

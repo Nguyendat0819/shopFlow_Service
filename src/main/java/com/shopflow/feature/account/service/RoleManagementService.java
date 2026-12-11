@@ -3,6 +3,7 @@ package com.shopflow.feature.account.service;
 import com.shopflow.common.response.PageResponse;
 import com.shopflow.feature.account.model.request.RoleCreateRequest;
 import com.shopflow.feature.account.model.request.RoleSearchRequest;
+import com.shopflow.feature.account.model.request.RoleUpdateRequest;
 import com.shopflow.feature.account.model.response.RoleDetailResponse;
 import com.shopflow.feature.account.model.response.RoleResponse;
 
@@ -15,7 +16,10 @@ public interface RoleManagementService {
      PageResponse<RoleResponse> searchRoles(RoleSearchRequest request);
     // Tìm role đang hoạt động theo mã và trả dữ liệu chi tiết cơ bản cho controller.
     RoleDetailResponse getDetailRole(String code);
-    // RoleResponse updateRole(String roleCode, RoleUpdateRequest request);
+    // Cập nhật tên và mô tả của role theo mã role.
+    RoleResponse updateRole(String roleCode, RoleUpdateRequest request);
+    // Xóa mềm role theo mã để giữ nguyên các liên kết lịch sử.
+    RoleResponse deleteRole(String roleCode);
     // RoleImpactResponse getRoleDeactivationImpact(String roleCode);
     // RoleResponse updateRoleStatus(String roleCode, RoleStatusRequest request);
 

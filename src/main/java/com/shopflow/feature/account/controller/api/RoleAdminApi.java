@@ -6,11 +6,13 @@ import com.shopflow.common.security.RequiresPermission;
 import com.shopflow.feature.account.constant.AccountConst;
 import com.shopflow.feature.account.model.request.RoleCreateRequest;
 import com.shopflow.feature.account.model.request.RoleSearchRequest;
+import com.shopflow.feature.account.model.request.RoleUpdateRequest;
 import com.shopflow.feature.account.model.response.RoleDetailResponse;
 import com.shopflow.feature.account.model.response.RoleResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
+import static com.shopflow.feature.account.constant.PermissionDefine.ADMIN_ROLE_MANAGE;
 import static com.shopflow.feature.account.constant.PermissionDefine.ADMIN_ROLE_SEARCH;
 
 // Chuẩn bị hợp đồng REST riêng cho quản trị role và các liên kết thuộc role.
@@ -33,6 +35,16 @@ public interface RoleAdminApi {
 //     @RequiresPermission(ADMIN_ROLE_MANAGE)
      ApiResponse<RoleResponse> createRole(@Valid @RequestBody RoleCreateRequest request);
 
+    // Cập nhật thông tin role khi người gọi có quyền quản lý role.
+    @PutMapping("/{code}")
+//    @RequiresPermission(ADMIN_ROLE_MANAGE)
+    ApiResponse<RoleResponse> updateRole(@PathVariable("code") String code, @Valid @RequestBody RoleUpdateRequest request
+    );
+
+    // Xóa mềm role khi người gọi có quyền quản lý role.
+    @DeleteMapping("/{code}")
+//    @RequiresPermission(ADMIN_ROLE_MANAGE)
+    ApiResponse<RoleResponse> deleteRole(@PathVariable("code") String code);
     // TODO [Bước 2.2]: Khai báo xem số tài khoản bị ảnh hưởng và xác nhận vô hiệu hóa/khôi phục role.
     // ApiResponse<RoleImpactResponse> getRoleDeactivationImpact(String roleCode);
     // ApiResponse<RoleResponse> updateRoleStatus(String roleCode, @Valid RoleStatusRequest request);
